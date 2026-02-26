@@ -57,7 +57,7 @@ const handleLogin = () => {
 
       {/* 🔹 NAVBAR */}
       <div style={styles.navbar}>
-        <div style={styles.logo}>ArtVerse</div>
+        <div style={styles.logo}>CanvasVault</div>
         <div style={styles.navLinks}>
           <span style={styles.link} onClick={() => navigate("/")}>Home</span>
           <span style={styles.link} onClick={() => navigate("/about")}>
@@ -69,7 +69,7 @@ const handleLogin = () => {
       {/* Overlay */}
       <div style={styles.overlay}>
         <div style={styles.card}>
-          <h2 style={styles.title}>Login to ArtVerse</h2>
+          <h2 style={styles.title}>Login to CanvasVault</h2>
 
           <input
             style={styles.input}

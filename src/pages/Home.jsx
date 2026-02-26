@@ -13,7 +13,7 @@ function Home() {
 
       {/* Navbar */}
       <nav style={styles.navbar}>
-        <h2 style={styles.logo}>ArtVerse</h2>
+        <h2 style={styles.logo}>CanvasVault</h2>
 
         <div style={styles.navLinks}>
           <button style={styles.navButton} onClick={() => navigate("/login")}>
