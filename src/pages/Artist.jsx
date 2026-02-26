@@ -73,6 +73,13 @@ function Artist() {
           style={styles.input}
         />
 
+        <input
+          type="number"
+          placeholder="Number of Pieces Available"
+          value={stock}
+          onChange={(e) => setStock(e.target.value)}
+          style={styles.input}
+        />
 
         <input type="file" accept="image/*" onChange={handleImageUpload} />
 
