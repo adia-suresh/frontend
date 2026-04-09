@@ -1,108 +1,40 @@
-import { useState, useEffect } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import AdminNavBar from "../admin/AdminNavBar";
+import AdminHome from "../admin/AdminHome";
+import AddArtist from "../admin/AddArtist";
+import ViewAllArtists from "../admin/ViewAllArtists";
+import ViewAllVisitors from "../admin/ViewAllVisitors";
+import ViewAllArtworks from "../admin/ViewAllArtworks";
+import "../admin/admin.css";
+import ViewBookings from "../admin/ViewBookings";
 
 function Admin() {
-  const [users, setUsers] = useState([]);
-  const [artworks, setArtworks] = useState([]);
-  const [purchases, setPurchases] = useState([]);
-
-  useEffect(() => {
-    setUsers(JSON.parse(localStorage.getItem("users")) || []);
-    setArtworks(JSON.parse(localStorage.getItem("artworks")) || []);
-    setPurchases(JSON.parse(localStorage.getItem("purchases")) || []);
-  }, []);
-
-  const deleteArtwork = (id) => {
-    const updated = artworks.filter(a => a.id !== id);
-    setArtworks(updated);
-    localStorage.setItem("artworks", JSON.stringify(updated));
-  };
-
- const totalRevenue = purchases.reduce((sum, item) => {
-  const cleanPrice = parseInt(item.price.toString().replace(/[^0-9]/g, ""));
-  return sum + (cleanPrice || 0);
-}, 0);
-
   return (
-    <div style={{ padding: "40px", fontFamily: "Arial" }}>
-      <h1>Admin Dashboard</h1>
+    <div className="admin-layout">
+      <AdminNavBar />
 
-      {/* USERS */}
-      <h3 style={{ marginTop: "30px" }}>All Users</h3>
-      {users.length === 0 ? (
-        <p>No users found</p>
-      ) : (
-        users.map((u, i) => (
-          <div key={i}>
-            {u.name} — {u.role}
+      <div className="admin-content">
+        <div className="hero-card">
+          <div>
+            <h1 className="page-title">CanvasVault Admin Studio</h1>
+            <p className="page-subtitle">
+              Manage artists, visitors, and artworks from one premium control center.
+            </p>
           </div>
-        ))
-      )}
 
-      {/* ARTWORKS */}
-      <h3 style={{ marginTop: "30px" }}>All Artworks</h3>
-      {artworks.length === 0 ? (
-        <p>No artworks available</p>
-      ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
-          {artworks.map(a => (
-            <div
-              key={a.id}
-              style={{
-                border: "1px solid #ccc",
-                padding: "15px",
-                width: "220px",
-                borderRadius: "8px",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.1)"
-              }}
-            >
-              <img
-                src={a.image}
-                alt={a.title}
-                style={{
-                  width: "100%",
-                  height: "150px",
-                  objectFit: "cover",
-                  borderRadius: "5px"
-                }}
-              />
-
-              <h4 style={{ margin: "10px 0 5px" }}>{a.title}</h4>
-              <p>₹{a.price}</p>
-
-              <button
-                onClick={() => deleteArtwork(a.id)}
-                style={{
-                  backgroundColor: "red",
-                  color: "white",
-                  border: "none",
-                  padding: "6px 10px",
-                  borderRadius: "4px",
-                  cursor: "pointer"
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
+          <div className="hero-badge">🛡️ Premium Admin Workspace</div>
         </div>
-      )}
 
-      {/* PURCHASES */}
-      <h3 style={{ marginTop: "30px" }}>Purchases</h3>
-      {purchases.length === 0 ? (
-        <p>No purchases yet</p>
-      ) : (
-        purchases.map((p, i) => (
-          <div key={i}>
-            {p.title} — ₹{p.price}
-          </div>
-        ))
-      )}
-
-      {/* TOTAL REVENUE */}
-      <h3 style={{ marginTop: "20px" }}>
-        Total Revenue: ₹{totalRevenue}
-      </h3>
+        <Routes>
+  <Route path="/" element={<Navigate to="home" />} />
+  <Route path="home" element={<AdminHome />} />
+  <Route path="addartist" element={<AddArtist />} />
+  <Route path="viewartists" element={<ViewAllArtists />} />
+  <Route path="viewvisitors" element={<ViewAllVisitors />} />
+  <Route path="viewartworks" element={<ViewAllArtworks />} />
+  <Route path="viewbookings" element={<ViewBookings />} />  {/* ✅ ADD THIS */}
+</Routes>
+      </div>
     </div>
   );
 }

@@ -16,9 +16,7 @@ function Home() {
         <h2 style={styles.logo}>CanvasVault</h2>
 
         <div style={styles.navLinks}>
-          <button style={styles.navButton} onClick={() => navigate("/login")}>
-            Login
-          </button>
+         
 
           <button style={styles.navButton} onClick={() => navigate("/explore")}>
             Explore

@@ -1,212 +1,87 @@
-import { useEffect, useState } from "react";
+import React from "react";
+import { Link, Routes, Route, useNavigate } from "react-router-dom";
+import ViewArtwork from "../visitor/ViewArtwork";
+import BookArtwork from "../visitor/BookArtwork";
 
 function Visitor() {
-  const [artworks, setArtworks] = useState([]);
-  const [purchases, setPurchases] = useState([]);
-  const [search, setSearch] = useState("");
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    const storedArt = JSON.parse(localStorage.getItem("artworks")) || [];
-    const storedPurchases =
-      JSON.parse(localStorage.getItem("purchases")) || [];
-
-    setArtworks(storedArt);
-    setPurchases(storedPurchases);
-  }, []);
-
-  const buy = (art) => {
-    const updatedArtworks = artworks.map((a) => {
-      if (a.id === art.id) {
-        const currentStock =
-          a.stock !== undefined ? a.stock : 1;
-
-        if (currentStock <= 0) return a;
-
-        return { ...a, stock: currentStock - 1 };
-      }
-      return a;
-    });
-
-    localStorage.setItem(
-      "artworks",
-      JSON.stringify(updatedArtworks)
-    );
-    setArtworks(updatedArtworks);
-
-    const updatedPurchases = [...purchases, art];
-    localStorage.setItem(
-      "purchases",
-      JSON.stringify(updatedPurchases)
-    );
-    setPurchases(updatedPurchases);
-
-    alert("Purchase Successful!");
+  const handleLogout = () => {
+    localStorage.removeItem("auth");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
   };
 
-  const filteredArtworks = artworks.filter((art) =>
-    art.title
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
   return (
-    <div style={styles.container}>
-      <h1>Visitor Gallery</h1>
+    <div style={styles.page}>
+      <nav style={styles.nav}>
+        <div style={styles.logo}>Virtual Gallery</div>
 
-      {/* Search */}
-      <input
-        placeholder="Search artworks..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        style={styles.search}
-      />
+        <div style={styles.links}>
+          <Link to="/visitor/viewartworks" style={styles.link}>Artworks</Link>
+          <Link to="/visitor/bookartworks" style={styles.link}>My Bookings</Link>
+          <button onClick={handleLogout} style={styles.logoutBtn}>Logout</button>
+        </div>
+      </nav>
 
-      {/* Artwork Grid */}
-      <div style={styles.gallery}>
-        {filteredArtworks.length === 0 ? (
-          <p>No artworks available.</p>
-        ) : (
-          filteredArtworks.map((art) => {
-            const stock =
-              art.stock !== undefined ? art.stock : 1;
-
-            return (
-              <div key={art.id} style={styles.card}>
-                <img
-                  src={art.image}
-                  alt={art.title}
-                  style={styles.image}
-                />
-
-                <h3>{art.title}</h3>
-                <p>₹{art.price}</p>
-
-                <p>
-                  Stock: <strong>{stock}</strong>
-                </p>
-
-                {stock === 0 ? (
-                  <span style={{ color: "red" }}>
-                    Out of Stock
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => buy(art)}
-                    style={styles.button}
-                  >
-                    Buy
-                  </button>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* Purchase History */}
-      <h2 style={{ marginTop: "50px" }}>
-        My Purchase History
-      </h2>
-
-      {purchases.length === 0 ? (
-        <p>No purchases yet.</p>
-      ) : (
-        purchases.map((p, i) => (
-          <div key={i} style={styles.historyCard}>
-            <img
-              src={p.image}
-              alt={p.title}
-              style={styles.historyImage}
-            />
-            <div>
-              <strong>{p.title}</strong>
-              <p>₹{p.price}</p>
-            </div>
-          </div>
-        ))
-      )}
-
-      {/* Virtual Tour */}
-      <h2 style={{ marginTop: "50px" }}>
-        Virtual Tour
-      </h2>
-
-      <iframe
-        width="100%"
-        height="400"
-        src="https://www.youtube.com/embed/oxHnRfhDmrk"
-        title="Virtual Tour"
-        style={{ borderRadius: "12px" }}
-      />
+      <Routes>
+        <Route path="viewartworks" element={<ViewArtwork />} />
+        <Route path="bookartworks" element={<BookArtwork />} />
+      </Routes>
     </div>
   );
 }
 
-/* ================== STYLES ================== */
-
 const styles = {
-  container: {
-    padding: "40px",
-    fontFamily: "Arial"
-  },
-
-  search: {
-    padding: "10px",
-    width: "300px",
-    borderRadius: "8px",
-    border: "1px solid #ccc",
-    marginBottom: "20px"
-  },
-
-  gallery: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "25px"
-  },
-
-  card: {
-    width: "250px",
-    background: "#f5f5f5",
-    padding: "15px",
-    borderRadius: "12px",
-    boxShadow: "0 5px 15px rgba(0,0,0,0.1)",
-    textAlign: "center"
-  },
-
-  image: {
-    width: "100%",
-    height: "180px",
-    objectFit: "cover",
-    borderRadius: "10px",
-    marginBottom: "10px"
-  },
-
-  button: {
-    marginTop: "10px",
-    padding: "8px 15px",
-    background: "#1e1e2f",
+  page: {
+    minHeight: "100vh",
+    background: "linear-gradient(135deg, #0f172a, #111827, #1e1b4b)",
     color: "white",
-    border: "none",
-    borderRadius: "6px",
-    cursor: "pointer"
+    fontFamily: "Segoe UI, sans-serif",
   },
-
-  historyCard: {
+  nav: {
     display: "flex",
+    justifyContent: "space-between",
     alignItems: "center",
-    gap: "15px",
-    marginTop: "15px",
-    background: "#f0f0f0",
-    padding: "10px",
-    borderRadius: "10px"
+    padding: "18px 40px",
+    background: "rgba(15,23,42,0.85)",
+    backdropFilter: "blur(18px)",
+    borderBottom: "1px solid rgba(255,255,255,0.08)",
+    position: "sticky",
+    top: 0,
+    zIndex: 1000,
   },
-
-  historyImage: {
-    width: "80px",
-    height: "80px",
-    objectFit: "cover",
-    borderRadius: "8px"
-  }
+  logo: {
+    margin: 0,
+    fontSize: "26px",
+    fontWeight: "800",
+    background: "linear-gradient(90deg, #ffffff, #c084fc, #60a5fa)",
+    WebkitBackgroundClip: "text",
+    WebkitTextFillColor: "transparent",
+  },
+  links: {
+    display: "flex",
+    gap: "18px",
+    alignItems: "center",
+    flexWrap: "wrap",
+  },
+  link: {
+    color: "white",
+    textDecoration: "none",
+    fontWeight: "600",
+    fontSize: "15px",
+  },
+  logoutBtn: {
+    padding: "10px 16px",
+    border: "none",
+    borderRadius: "12px",
+    background: "linear-gradient(90deg, #ef4444, #f97316)",
+    color: "white",
+    fontWeight: "700",
+    cursor: "pointer",
+    fontSize: "14px",
+  },
 };
 
 export default Visitor;

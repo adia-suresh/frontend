@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "../api/axiosClient";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const [role, setRole] = useState("");
@@ -8,73 +10,98 @@ function Login() {
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
-const handleLogin = () => {
+  const { login } = useAuth();
 
-  // Admin strict login
-  if (role === "admin") {
-    if (username === "admin" && password === "admin") {
-      setError("");
-      navigate("/admin");
-    } else {
-      setError("Invalid Admin Credentials ❌");
-    }
-  }
-
-  // Curator strict login
-  else if (role === "curator") {
-    if (username === "curator" && password === "curator") {
-      setError("");
-      navigate("/curator");
-    } else {
-      setError("Invalid Curator Credentials ❌");
-    }
-  }
-
-  // Artist → allow anything
-  else if (role === "artist") {
+  const handleLogin = async () => {
     setError("");
-    navigate("/artist");
-  }
 
-  // Visitor → allow anything
-  else if (role === "visitor") {
-    setError("");
-    navigate("/visitor");
-  }
+    if (!role) {
+      setError("Please select a role");
+      return;
+    }
 
-  else {
-    setError("Please select a role ⚠");
-  }
-};
+    if (!username || !password) {
+      setError("Please enter username and password");
+      return;
+    }
+
+   try {
+  const payload = {
+    login: username,
+    password: password,
+    role: "ROLE_" + role.toUpperCase(), // FIXED
+  };
+
+  const response = await axios.post("/auth/login", payload);
+
+      if (response.data && response.data.token) {
+        login({
+          token: response.data.token,
+          role: response.data.role,
+          user: response.data.user,
+        });
+
+        // handle both ROLE_ADMIN and ADMIN safely
+        const returnedRole = response.data.role?.replace("ROLE_", "");
+
+        if (returnedRole === "ADMIN") {
+          navigate("/admin");
+        } else if (returnedRole === "ARTIST") {
+          navigate("/artist");
+        } else if (returnedRole === "VISITOR") {
+          navigate("/visitor");
+        } else {
+          setError("Unknown role received from server");
+        }
+      } else {
+        setError("Invalid credentials");
+      }
+    } catch (err) {
+      console.error(err);
+
+      const errorMessage =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        (typeof err.response?.data === "string"
+          ? err.response.data
+          : "Login failed. Please check your credentials.");
+
+      setError(errorMessage);
+    }
+  };
 
   return (
     <div style={styles.container}>
-
-      {/* Background Video */}
       <video autoPlay muted loop playsInline style={styles.video}>
         <source src="/starrynight.mp4" type="video/mp4" />
       </video>
 
-      {/* 🔹 NAVBAR */}
+      <div style={styles.overlay}></div>
+
       <div style={styles.navbar}>
-        <div style={styles.logo}>CanvasVault</div>
+        <div style={styles.logo}>🖼️ CanvasVault</div>
         <div style={styles.navLinks}>
-          <span style={styles.link} onClick={() => navigate("/")}>Home</span>
-          <span style={styles.link} onClick={() => navigate("/about")}>
-            Know More
+          <span style={styles.link} onClick={() => navigate("/")}>
+            Home
+          </span>
+          <span style={styles.link} onClick={() => navigate("/explore")}>
+            Explore
           </span>
         </div>
       </div>
 
-      {/* Overlay */}
-      <div style={styles.overlay}>
+      <div style={styles.centerWrapper}>
         <div style={styles.card}>
-          <h2 style={styles.title}>Login to CanvasVault</h2>
+          <p style={styles.badge}>Creative Access Portal</p>
+          <h2 style={styles.title}>Welcome to CanvasVault</h2>
+          <p style={styles.subtitle}>
+            Sign in to access your personalized gallery space
+          </p>
 
           <input
             style={styles.input}
             type="text"
-            placeholder="Username"
+            placeholder="Enter username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
@@ -82,7 +109,7 @@ const handleLogin = () => {
           <input
             style={styles.input}
             type="password"
-            placeholder="Password"
+            placeholder="Enter password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -96,19 +123,31 @@ const handleLogin = () => {
             <option value="admin">Admin</option>
             <option value="artist">Artist</option>
             <option value="visitor">Visitor</option>
-            <option value="curator">Curator</option>
           </select>
 
           <button style={styles.button} onClick={handleLogin}>
-            Login
+            Enter CanvasVault
           </button>
 
           {error && (
-            <p style={{ color: "red", textAlign: "center" }}>{error}</p>
-          )}
+  <>
+    <p style={styles.error}>{String(error)}</p>
+
+    {role === "visitor" && (
+      <p style={styles.registerText}>
+        New visitor?{" "}
+        <span
+          style={styles.registerLink}
+          onClick={() => navigate("/visitor/register")}
+        >
+          Register here
+        </span>
+      </p>
+    )}
+  </>
+)}
         </div>
       </div>
-
     </div>
   );
 }
@@ -119,8 +158,8 @@ const styles = {
     width: "100vw",
     position: "relative",
     overflow: "hidden",
+    fontFamily: "'Poppins', sans-serif",
   },
-
   video: {
     position: "absolute",
     top: 0,
@@ -128,99 +167,131 @@ const styles = {
     width: "100%",
     height: "100%",
     objectFit: "cover",
+    zIndex: -2,
+  },
+  overlay: {
+    position: "absolute",
+    inset: 0,
+    background:
+      "linear-gradient(135deg, rgba(12,10,25,0.82), rgba(31,20,55,0.72), rgba(10,10,20,0.82))",
     zIndex: -1,
   },
-
   navbar: {
     position: "absolute",
     top: 0,
     width: "100%",
-    padding: "20px 60px",
+    padding: "22px 60px",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    background: "rgba(0,0,0,0.4)",
-    backdropFilter: "blur(10px)",
     color: "white",
     zIndex: 2,
   },
-
   logo: {
-    fontSize: "22px",
+    fontSize: "24px",
     fontWeight: "700",
-    letterSpacing: "1px",
+    color: "#fbbf24",
   },
-
   navLinks: {
     display: "flex",
     gap: "30px",
     fontSize: "15px",
-    cursor: "pointer",
+    fontWeight: "500",
   },
-
   link: {
-    transition: "0.3s",
+    cursor: "pointer",
+    color: "#f3f4f6",
   },
-
-  overlay: {
-    backgroundColor: "rgba(0, 0, 0, 0.65)",
+  centerWrapper: {
     height: "100%",
     width: "100%",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
+    paddingTop: "40px",
   },
-
   card: {
-    background: "rgba(20, 20, 35, 0.6)",
-    backdropFilter: "blur(20px)",
-    WebkitBackdropFilter: "blur(20px)",
-    padding: "45px",
-    borderRadius: "18px",
-    width: "380px",
+    width: "420px",
+    background: "rgba(255,255,255,0.08)",
+    border: "1px solid rgba(255,255,255,0.18)",
+    backdropFilter: "blur(22px)",
+    WebkitBackdropFilter: "blur(22px)",
+    borderRadius: "26px",
+    padding: "42px 34px",
     color: "white",
-    boxShadow: "0 15px 50px rgba(0,0,0,0.7)",
+    boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
     display: "flex",
     flexDirection: "column",
-    gap: "18px",
-    border: "1px solid rgba(255,255,255,0.2)",
+    gap: "16px",
   },
-
+  badge: {
+    display: "inline-block",
+    alignSelf: "center",
+    background: "rgba(251,191,36,0.16)",
+    color: "#fbbf24",
+    padding: "7px 14px",
+    borderRadius: "999px",
+    fontSize: "12px",
+    fontWeight: "600",
+    marginBottom: "8px",
+  },
   title: {
     textAlign: "center",
-    marginBottom: "15px",
     fontSize: "30px",
     fontWeight: "700",
-    letterSpacing: "1px",
   },
-
+  subtitle: {
+    textAlign: "center",
+    fontSize: "14px",
+    color: "rgba(255,255,255,0.78)",
+    marginBottom: "12px",
+  },
   input: {
-    padding: "14px",
-    borderRadius: "10px",
-    border: "none",
-    background: "rgba(255,255,255,0.9)",
+    padding: "15px 16px",
+    borderRadius: "14px",
+    border: "1px solid rgba(255,255,255,0.12)",
+    background: "rgba(255,255,255,0.92)",
     fontSize: "14px",
+    outline: "none",
   },
-
   select: {
-    padding: "14px",
-    borderRadius: "10px",
-    border: "none",
-    background: "rgba(255,255,255,0.9)",
+    padding: "15px 16px",
+    borderRadius: "14px",
+    border: "1px solid rgba(255,255,255,0.12)",
+    background: "rgba(255,255,255,0.92)",
     fontSize: "14px",
+    outline: "none",
   },
-
   button: {
-    padding: "14px",
-    borderRadius: "10px",
+    padding: "15px",
+    borderRadius: "14px",
     border: "none",
-    boxShadow: "0 0 15px rgba(100, 120, 255, 0.6)",
-    background: "linear-gradient(135deg, #6a11cb, #2575fc)",
+    background: "linear-gradient(135deg, #7c3aed, #3b82f6)",
     color: "#fff",
     cursor: "pointer",
     fontWeight: "700",
     fontSize: "15px",
+    marginTop: "4px",
+    boxShadow: "0 10px 25px rgba(124,58,237,0.35)",
   },
+  error: {
+    color: "#f87171",
+    textAlign: "center",
+    fontSize: "14px",
+    fontWeight: "500",
+  },
+  registerText: {
+  textAlign: "center",
+  marginTop: "10px",
+  color: "#cbd5e1",
+  fontSize: "14px",
+},
+
+registerLink: {
+  color: "#c084fc",
+  cursor: "pointer",
+  fontWeight: "600",
+},
 };
 
 export default Login;
