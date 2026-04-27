@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { Navbar } from "../components/Navbar";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import toast from "react-hot-toast";
 
 function VisitorRegister() {
   const navigate = useNavigate();
@@ -15,8 +19,7 @@ function VisitorRegister() {
     location: "",
   });
 
-  const [msg, setMsg] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     setVisitor({ ...visitor, [e.target.name]: e.target.value });
@@ -24,17 +27,12 @@ function VisitorRegister() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMsg("");
-    setIsError(false);
+    setIsLoading(true);
 
     try {
-      const res = await axios.post(
-        "http://localhost:2000/visitorapi/register",
-        visitor
-      );
+      const res = await axios.post("http://localhost:2000/visitorapi/register", visitor);
 
-      setMsg(typeof res.data === "string" ? res.data : "Registration Successful!");
-      setIsError(false);
+      toast.success(typeof res.data === "string" ? res.data : "Registration Successful!");
 
       setVisitor({
         name: "",
@@ -66,85 +64,74 @@ function VisitorRegister() {
         errorMessage = error.message;
       }
 
-      setMsg(errorMessage);
-      setIsError(true);
+      toast.error(errorMessage);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.glow1}></div>
-      <div style={styles.glow2}></div>
+    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden py-12">
+      <video autoPlay muted loop playsInline className="absolute inset-0 w-full h-full object-cover -z-20">
+        <source src="/gallery.mp4" type="video/mp4" />
+      </video>
 
-      <div style={styles.card}>
-        <h1 style={styles.title}>Visitor Register</h1>
-        <p style={styles.subtitle}>Create your premium gallery account</p>
+      <div className="absolute inset-0 bg-gradient-to-br from-[#0f172a]/90 via-[#1e1b4b]/80 to-[#111827]/90 -z-10" />
 
-        {msg && (
-          <p
-            style={{
-              ...styles.msg,
-              color: isError ? "#f87171" : "#86efac",
-              background: isError
-                ? "rgba(248,113,113,0.12)"
-                : "rgba(134,239,172,0.12)",
-              border: isError
-                ? "1px solid rgba(248,113,113,0.25)"
-                : "1px solid rgba(134,239,172,0.25)",
-            }}
-          >
-            {msg}
-          </p>
-        )}
+      <Navbar />
 
-        <form onSubmit={handleSubmit} style={styles.form}>
-          <input
+      <div className="w-full max-w-lg p-8 glass-card rounded-[2rem] flex flex-col gap-6 mt-8 animate-fade-in-up">
+        <div className="text-center">
+          <span className="inline-block bg-pink-500/20 text-pink-400 px-4 py-1.5 rounded-full text-xs font-bold tracking-wider mb-4 border border-pink-500/30">
+            JOIN US
+          </span>
+          <h2 className="text-3xl font-bold mb-2">Visitor Registration</h2>
+          <p className="text-sm text-gray-300">Create your premium gallery account</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Input
             type="text"
             name="name"
             placeholder="Enter Full Name"
             value={visitor.name}
             onChange={handleChange}
-            style={styles.input}
             required
           />
 
-          <input
+          <Input
             type="email"
             name="email"
             placeholder="Enter Email"
             value={visitor.email}
             onChange={handleChange}
-            style={styles.input}
             required
           />
 
-          <input
+          <Input
             type="text"
             name="username"
             placeholder="Choose Username"
             value={visitor.username}
             onChange={handleChange}
-            style={styles.input}
             required
           />
 
-          <input
+          <Input
             type="password"
             name="password"
             placeholder="Enter Password"
             value={visitor.password}
             onChange={handleChange}
-            style={styles.input}
             required
           />
 
-          <input
+          <Input
             type="text"
             name="contact"
-            placeholder="Enter Contact"
+            placeholder="Enter Contact Number"
             value={visitor.contact}
             onChange={handleChange}
-            style={styles.input}
             required
           />
 
@@ -152,160 +139,38 @@ function VisitorRegister() {
             name="gender"
             value={visitor.gender}
             onChange={handleChange}
-            style={styles.select}
+            className="input-field cursor-pointer"
             required
           >
-            <option value="" disabled style={styles.optionPlaceholder}>
-              Select Gender
-            </option>
-            <option value="Male" style={styles.option}>Male</option>
-            <option value="Female" style={styles.option}>Female</option>
-            <option value="Other" style={styles.option}>Other</option>
+            <option value="" disabled>Select Gender</option>
+            <option value="Male" className="bg-[#1e1b4b]">Male</option>
+            <option value="Female" className="bg-[#1e1b4b]">Female</option>
+            <option value="Other" className="bg-[#1e1b4b]">Other</option>
           </select>
 
-          <input
+          <Input
             type="text"
             name="location"
             placeholder="Enter Location"
             value={visitor.location}
             onChange={handleChange}
-            style={styles.input}
             required
           />
 
-          <button type="submit" style={styles.button}>
-            Register
-          </button>
+          <Button type="submit" isLoading={isLoading} className="mt-2">
+            Register Now
+          </Button>
         </form>
 
-        <p style={styles.bottomText}>
+        <p className="text-center text-gray-400 mt-2 text-sm">
           Already have an account?{" "}
-          <Link to="/visitor/login" style={styles.link}>
-            Login
+          <Link to="/visitor/login" className="text-pink-400 font-semibold hover:text-pink-300 transition-colors">
+            Login here
           </Link>
         </p>
       </div>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    background: "linear-gradient(135deg, #0f172a, #1e1b4b, #111827)",
-    fontFamily: "Segoe UI, sans-serif",
-    position: "relative",
-    overflow: "hidden",
-  },
-  glow1: {
-    position: "absolute",
-    width: "300px",
-    height: "300px",
-    background: "rgba(168,85,247,0.18)",
-    filter: "blur(100px)",
-    borderRadius: "50%",
-    top: "40px",
-    left: "-60px",
-  },
-  glow2: {
-    position: "absolute",
-    width: "300px",
-    height: "300px",
-    background: "rgba(59,130,246,0.18)",
-    filter: "blur(100px)",
-    borderRadius: "50%",
-    bottom: "40px",
-    right: "-60px",
-  },
-  card: {
-    width: "430px",
-    background: "rgba(255,255,255,0.08)",
-    border: "1px solid rgba(255,255,255,0.15)",
-    borderRadius: "24px",
-    padding: "40px",
-    backdropFilter: "blur(20px)",
-    boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
-    color: "white",
-    zIndex: 2,
-  },
-  title: {
-    textAlign: "center",
-    fontSize: "34px",
-    fontWeight: "800",
-    marginBottom: "10px",
-  },
-  subtitle: {
-    textAlign: "center",
-    color: "#cbd5e1",
-    marginBottom: "25px",
-  },
-  msg: {
-    textAlign: "center",
-    marginBottom: "18px",
-    fontWeight: "600",
-    padding: "12px 14px",
-    borderRadius: "12px",
-    fontSize: "14px",
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-  },
-  input: {
-    padding: "14px 16px",
-    borderRadius: "14px",
-    border: "1px solid rgba(255,255,255,0.15)",
-    background: "rgba(255,255,255,0.08)",
-    color: "white",
-    outline: "none",
-    fontSize: "15px",
-  },
-  select: {
-    padding: "14px 16px",
-    borderRadius: "14px",
-    border: "1px solid rgba(255,255,255,0.15)",
-    background: "rgba(255,255,255,0.08)",
-    color: "white",
-    outline: "none",
-    fontSize: "15px",
-    appearance: "none",
-    WebkitAppearance: "none",
-    MozAppearance: "none",
-    cursor: "pointer",
-  },
-  option: {
-    backgroundColor: "#1e1b4b",
-    color: "white",
-  },
-  optionPlaceholder: {
-    backgroundColor: "#1e1b4b",
-    color: "#cbd5e1",
-  },
-  button: {
-    padding: "14px",
-    borderRadius: "14px",
-    border: "none",
-    background: "linear-gradient(90deg, #7c3aed, #ec4899)",
-    color: "white",
-    fontWeight: "700",
-    cursor: "pointer",
-    fontSize: "16px",
-    transition: "0.3s ease",
-  },
-  bottomText: {
-    marginTop: "20px",
-    textAlign: "center",
-    color: "#cbd5e1",
-  },
-  link: {
-    color: "#c084fc",
-    textDecoration: "none",
-    fontWeight: "700",
-  },
-};
 
 export default VisitorRegister;

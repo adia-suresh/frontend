@@ -1,297 +1,123 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
+import { Navbar } from "../components/Navbar";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import toast from "react-hot-toast";
 
 function Login() {
   const [role, setRole] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const handleLogin = async () => {
-    setError("");
-
-    if (!role) {
-      setError("Please select a role");
-      return;
+  useEffect(() => {
+    if (role === "visitor") {
+      navigate("/visitor/login");
     }
+  }, [role, navigate]);
 
-    if (!username || !password) {
-      setError("Please enter username and password");
-      return;
-    }
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    if (!role) return toast.error("Please select a role");
+    if (!username) return toast.error("Please enter your username");
+    if (!password) return toast.error("Please enter your password");
 
-   try {
-  const payload = {
-    login: username,
-    password: password,
-    role: "ROLE_" + role.toUpperCase(), // FIXED
-  };
-
-  const response = await axios.post("/auth/login", payload);
+    setIsLoading(true);
+    try {
+      const response = await axios.post("/auth/login", {
+        login: username, 
+        password,
+        role: `ROLE_${role.toUpperCase()}`
+      });
 
       if (response.data && response.data.token) {
+        localStorage.setItem("token", response.data.token);
+        
         login({
           token: response.data.token,
           role: response.data.role,
-          user: response.data.user,
+          user: response.data.user
         });
 
-        // handle both ROLE_ADMIN and ADMIN safely
-        const returnedRole = response.data.role?.replace("ROLE_", "");
+        toast.success(`Welcome to CanvasVault, ${username}!`);
 
-        if (returnedRole === "ADMIN") {
-          navigate("/admin");
-        } else if (returnedRole === "ARTIST") {
-          navigate("/artist");
-        } else if (returnedRole === "VISITOR") {
-          navigate("/visitor");
-        } else {
-          setError("Unknown role received from server");
-        }
-      } else {
-        setError("Invalid credentials");
+        const returnedRole = response.data.role?.replace("ROLE_", "");
+        if (returnedRole === "ADMIN") navigate("/admin");
+        else if (returnedRole === "ARTIST") navigate("/artist");
       }
     } catch (err) {
-      console.error(err);
-
-      const errorMessage =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        (typeof err.response?.data === "string"
-          ? err.response.data
-          : "Login failed. Please check your credentials.");
-
-      setError(errorMessage);
+      toast.error(err.response?.data || "Invalid credentials");
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <div style={styles.container}>
-      <video autoPlay muted loop playsInline style={styles.video}>
+    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden">
+      <video autoPlay muted loop playsInline className="absolute inset-0 w-full h-full object-cover -z-20">
         <source src="/starrynight.mp4" type="video/mp4" />
       </video>
 
-      <div style={styles.overlay}></div>
+      <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-[#1f1437]/70 to-black/80 -z-10" />
 
-      <div style={styles.navbar}>
-        <div style={styles.logo}>🖼️ CanvasVault</div>
-        <div style={styles.navLinks}>
-          <span style={styles.link} onClick={() => navigate("/")}>
-            Home
-          </span>
-          <span style={styles.link} onClick={() => navigate("/explore")}>
-            Explore
-          </span>
-        </div>
-      </div>
+      <Navbar />
 
-      <div style={styles.centerWrapper}>
-        <div style={styles.card}>
-          <p style={styles.badge}>Creative Access Portal</p>
-          <h2 style={styles.title}>Welcome to CanvasVault</h2>
-          <p style={styles.subtitle}>
-            Sign in to access your personalized gallery space
+      <div className="w-full max-w-md p-8 glass-card rounded-[2rem] flex flex-col gap-6 mt-16 animate-fade-in-up">
+        <div className="text-center">
+          <span className="inline-block bg-amber-400/20 text-amber-400 px-4 py-1.5 rounded-full text-xs font-bold tracking-wider mb-4 border border-amber-400/30">
+            STAFF PORTAL
+          </span>
+          <h2 className="text-3xl font-bold mb-2">Welcome Back</h2>
+          <p className="text-sm text-gray-300">
+            Sign in to manage your gallery workspace
           </p>
+        </div>
 
-          <input
-            style={styles.input}
-            type="text"
-            placeholder="Enter username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-
-          <input
-            style={styles.input}
-            type="password"
-            placeholder="Enter password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-
+        <form className="flex flex-col gap-4">
           <select
-            style={styles.select}
+            className="input-field cursor-pointer font-medium"
             value={role}
             onChange={(e) => setRole(e.target.value)}
           >
-            <option value="">Select Role</option>
+            <option value="" disabled>Select your role</option>
             <option value="admin">Admin</option>
             <option value="artist">Artist</option>
             <option value="visitor">Visitor</option>
           </select>
 
-          <button style={styles.button} onClick={handleLogin}>
+          {role && role !== "visitor" && (
+            <div className="animate-fade-in text-xs text-center text-purple-300 bg-purple-500/10 p-2 rounded-lg border border-purple-500/20">
+              💡 Hint: Default Username & Password is <b>{role}</b> / <b>{role}</b>
+            </div>
+          )}
+
+          <Input 
+            type="text" 
+            placeholder="Enter your username" 
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+          
+          <Input 
+            type="password" 
+            placeholder="Enter your password" 
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <Button onClick={handleLogin} isLoading={isLoading}>
             Enter CanvasVault
-          </button>
-
-          {error && (
-  <>
-    <p style={styles.error}>{String(error)}</p>
-
-    {role === "visitor" && (
-      <p style={styles.registerText}>
-        New visitor?{" "}
-        <span
-          style={styles.registerLink}
-          onClick={() => navigate("/visitor/register")}
-        >
-          Register here
-        </span>
-      </p>
-    )}
-  </>
-)}
-        </div>
+          </Button>
+        </form>
       </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    height: "100vh",
-    width: "100vw",
-    position: "relative",
-    overflow: "hidden",
-    fontFamily: "'Poppins', sans-serif",
-  },
-  video: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-    zIndex: -2,
-  },
-  overlay: {
-    position: "absolute",
-    inset: 0,
-    background:
-      "linear-gradient(135deg, rgba(12,10,25,0.82), rgba(31,20,55,0.72), rgba(10,10,20,0.82))",
-    zIndex: -1,
-  },
-  navbar: {
-    position: "absolute",
-    top: 0,
-    width: "100%",
-    padding: "22px 60px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    color: "white",
-    zIndex: 2,
-  },
-  logo: {
-    fontSize: "24px",
-    fontWeight: "700",
-    color: "#fbbf24",
-  },
-  navLinks: {
-    display: "flex",
-    gap: "30px",
-    fontSize: "15px",
-    fontWeight: "500",
-  },
-  link: {
-    cursor: "pointer",
-    color: "#f3f4f6",
-  },
-  centerWrapper: {
-    height: "100%",
-    width: "100%",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingTop: "40px",
-  },
-  card: {
-    width: "420px",
-    background: "rgba(255,255,255,0.08)",
-    border: "1px solid rgba(255,255,255,0.18)",
-    backdropFilter: "blur(22px)",
-    WebkitBackdropFilter: "blur(22px)",
-    borderRadius: "26px",
-    padding: "42px 34px",
-    color: "white",
-    boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-  },
-  badge: {
-    display: "inline-block",
-    alignSelf: "center",
-    background: "rgba(251,191,36,0.16)",
-    color: "#fbbf24",
-    padding: "7px 14px",
-    borderRadius: "999px",
-    fontSize: "12px",
-    fontWeight: "600",
-    marginBottom: "8px",
-  },
-  title: {
-    textAlign: "center",
-    fontSize: "30px",
-    fontWeight: "700",
-  },
-  subtitle: {
-    textAlign: "center",
-    fontSize: "14px",
-    color: "rgba(255,255,255,0.78)",
-    marginBottom: "12px",
-  },
-  input: {
-    padding: "15px 16px",
-    borderRadius: "14px",
-    border: "1px solid rgba(255,255,255,0.12)",
-    background: "rgba(255,255,255,0.92)",
-    fontSize: "14px",
-    outline: "none",
-  },
-  select: {
-    padding: "15px 16px",
-    borderRadius: "14px",
-    border: "1px solid rgba(255,255,255,0.12)",
-    background: "rgba(255,255,255,0.92)",
-    fontSize: "14px",
-    outline: "none",
-  },
-  button: {
-    padding: "15px",
-    borderRadius: "14px",
-    border: "none",
-    background: "linear-gradient(135deg, #7c3aed, #3b82f6)",
-    color: "#fff",
-    cursor: "pointer",
-    fontWeight: "700",
-    fontSize: "15px",
-    marginTop: "4px",
-    boxShadow: "0 10px 25px rgba(124,58,237,0.35)",
-  },
-  error: {
-    color: "#f87171",
-    textAlign: "center",
-    fontSize: "14px",
-    fontWeight: "500",
-  },
-  registerText: {
-  textAlign: "center",
-  marginTop: "10px",
-  color: "#cbd5e1",
-  fontSize: "14px",
-},
-
-registerLink: {
-  color: "#c084fc",
-  cursor: "pointer",
-  fontWeight: "600",
-},
-};
 
 export default Login;

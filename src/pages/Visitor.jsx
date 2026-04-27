@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, Routes, Route, useNavigate } from "react-router-dom";
+import { Link, Routes, Route, useNavigate, Navigate } from "react-router-dom";
 import ViewArtwork from "../visitor/ViewArtwork";
 import BookArtwork from "../visitor/BookArtwork";
 
@@ -26,6 +26,7 @@ function Visitor() {
       </nav>
 
       <Routes>
+        <Route index element={<Navigate to="viewartworks" replace />} />
         <Route path="viewartworks" element={<ViewArtwork />} />
         <Route path="bookartworks" element={<BookArtwork />} />
       </Routes>
